@@ -4,7 +4,7 @@ pipeline {
     environment {
         SONAR_PROJECT_KEY = "sumeet-org"   // EXACT SonarCloud project key
         SONAR_ORG         = "sumeet-org"                     // EXACT SonarCloud org
-        DOCKER_IMAGE      = "dockerhub_username/spring-petclinic"
+        DOCKER_IMAGE      = "kashimo0054/petclinic"
     }
 
     tools {

@@ -2,10 +2,9 @@ pipeline {
     agent any
 
     environment {
-        SONAR_PROJECT_KEY = "sumeet.org"
-        SONAR_ORG = "sumeet.org"
-        SONAR_TOKEN = credentials('sonarcloud-token')
-        DOCKER_IMAGE = "dockerhub-username/spring-petclinic"
+        SONAR_PROJECT_KEY = "sumeet-org"   // EXACT SonarCloud project key
+        SONAR_ORG         = "sumeet-org"                     // EXACT SonarCloud org
+        DOCKER_IMAGE      = "dockerhub_username/spring-petclinic"
     }
 
     tools {
@@ -23,13 +22,16 @@ pipeline {
 
         stage('SonarCloud Scan') {
             steps {
-                sh """
-                ./mvnw clean verify sonar:sonar \
-                -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
-                -Dsonar.organization=${SONAR_ORG} \
-                -Dsonar.host.url=https://sonarcloud.io \
-                -Dsonar.login=${SONAR_TOKEN}
-                """
+                withCredentials([string(credentialsId: 'sonarcloud-token', variable: 'SONAR_TOKEN')]) {
+                    sh '''
+                    ./mvnw clean verify \
+                    org.sonarsource.scanner.maven:sonar-maven-plugin:3.10.0.2594:sonar \
+                    -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                    -Dsonar.organization=${SONAR_ORG} \
+                    -Dsonar.host.url=https://sonarcloud.io \
+                    -Dsonar.login=$SONAR_TOKEN
+                    '''
+                }
             }
         }
 
@@ -52,12 +54,12 @@ pipeline {
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_PASS'
                 )]) {
-                    sh """
+                    sh '''
                     echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
                     docker push ${DOCKER_IMAGE}:${BUILD_NUMBER}
                     docker tag ${DOCKER_IMAGE}:${BUILD_NUMBER} ${DOCKER_IMAGE}:latest
                     docker push ${DOCKER_IMAGE}:latest
-                    """
+                    '''
                 }
             }
         }
@@ -65,10 +67,11 @@ pipeline {
 
     post {
         success {
-            echo "Pipeline completed successfully 🚀"
+            echo "✅ Pipeline completed successfully"
         }
         failure {
-            echo "Pipeline failed ❌"
+            echo "❌ Pipeline failed"
         }
     }
 }
+
